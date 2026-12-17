@@ -434,7 +434,8 @@
         footer_tagline: 'Pocket AI Computer for Android',
         footer_skilltrust: 'Security Registry: SkillTrust (28,000+ Audited Skills & MCPs)',
         lang_btn: 'العربية',
-        copied: 'Copied invite request to clipboard!'
+        copied: 'Copied invite request to clipboard!',
+        btn_sending: 'Sending...'
       },
       ar: {
         nav_preview: 'شاشات التطبيق',
@@ -484,7 +485,8 @@
         footer_tagline: 'كمبيوتر الوكلاء المحمول لأندرويد',
         footer_skilltrust: 'سجل الأمان المرافق: SkillTrust (أكثر من 28,000 مهارة وخادم MCP مفحوص)',
         lang_btn: 'English',
-        copied: 'تم نسخ طلب الدعوة إلى الحافظة!'
+        copied: 'تم نسخ طلب الدعوة إلى الحافظة!',
+        btn_sending: 'جارٍ الإرسال...'
       }
     };
 
@@ -650,7 +652,7 @@
       });
     });
 
-    document.getElementById('betaForm').addEventListener('submit', (e) => {
+    document.getElementById('betaForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const name = document.getElementById('userName').value.trim();
       const contact = document.getElementById('userContact').value.trim();
@@ -659,6 +661,37 @@
 
       const code = 'CRB-' + String(Math.floor(1000 + Math.random() * 9000));
       const record = { code, name, contact, focus, createdAt: new Date().toISOString() };
+
+      const form = e.currentTarget;
+      const submitBtn = form.querySelector('button[type="submit"]');
+      const originalLabel = submitBtn.textContent.trim();
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = currentLang === 'ar' ? 'جارٍ الإرسال...' : 'Sending...';
+
+      let sendFailed = false;
+      try {
+        const res = await fetch('https://formspree.io/f/mqpbdeyv', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+          },
+          body: JSON.stringify({
+            invite_code: code,
+            name,
+            contact,
+            first_test: focus,
+            language: currentLang
+          })
+        });
+        if (!res.ok) throw new Error('Formspree request failed: ' + res.status);
+      } catch (err) {
+        sendFailed = true;
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = originalLabel;
+      }
 
       try {
         const existing = JSON.parse(localStorage.getItem('carbonum_beta_requests') || '[]');
@@ -673,8 +706,16 @@
           ? `شكراً ${name}! تم حفظ طلبك (${contact}) لتجربة "${focus}". يمكنك نسخ الطلب وإرساله مباشرة على الخاص لتسريع الدعوة.`
           : `Thanks ${name}! Your invite request (${contact}) for "${focus}" is recorded. Copy the ticket below to DM for priority access.`;
 
-      document.getElementById('betaForm').classList.add('hidden');
+      form.classList.add('hidden');
       document.getElementById('ticketCard').classList.remove('hidden');
+
+      if (sendFailed) {
+        showToast(
+          currentLang === 'ar'
+            ? 'تعذّر الإرسال عبر الشبكة — اضغط «نسخ الطلب» وأرسله على الخاص لتأكيد حجزك.'
+            : 'Network request failed — tap Copy Request and send it via DM to confirm your spot.'
+        );
+      }
     });
 
     document.getElementById('copyTicketBtn').addEventListener('click', () => {
