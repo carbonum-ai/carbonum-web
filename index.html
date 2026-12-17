@@ -588,6 +588,16 @@
     let currentLang = 'en';
     let currentScreen = 'workspace';
     let lastTicketText = '';
+    let lastSubmission = null;
+
+    function renderTicketSummary() {
+      if (!lastSubmission) return;
+      const { name, contact, focus } = lastSubmission;
+      document.getElementById('ticketSummary').textContent =
+        currentLang === 'ar'
+          ? `شكراً ${name}! تم حفظ طلبك (${contact}) لتجربة "${focus}". يمكنك نسخ الطلب وإرساله مباشرة على الخاص لتسريع الدعوة.`
+          : `Thanks ${name}! Your invite request (${contact}) for "${focus}" is recorded. Copy the ticket below to DM for priority access.`;
+    }
 
     function showToast(message) {
       const toast = document.getElementById('toast');
@@ -636,6 +646,7 @@
       });
       document.getElementById('langToggle').textContent = dict.lang_btn;
       renderScreen(currentScreen);
+      if (lastSubmission) renderTicketSummary();
 
       try {
         localStorage.setItem('carbonum_lang', lang);
@@ -701,10 +712,8 @@
 
       lastTicketText = `Carbonum Closed Beta Request (${code}) — Name: ${name} | Contact: ${contact} | First test: ${focus}`;
       document.getElementById('ticketId').textContent = `INVITE #${code}`;
-      document.getElementById('ticketSummary').textContent =
-        currentLang === 'ar'
-          ? `شكراً ${name}! تم حفظ طلبك (${contact}) لتجربة "${focus}". يمكنك نسخ الطلب وإرساله مباشرة على الخاص لتسريع الدعوة.`
-          : `Thanks ${name}! Your invite request (${contact}) for "${focus}" is recorded. Copy the ticket below to DM for priority access.`;
+      lastSubmission = { name, contact, focus };
+      renderTicketSummary();
 
       form.classList.add('hidden');
       document.getElementById('ticketCard').classList.remove('hidden');
